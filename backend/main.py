@@ -10,8 +10,10 @@ from pypdf import PdfReader
 load_dotenv(Path(__file__).parent / ".env")
 app=FastAPI(title='AXIS AI')
 from fastapi.middleware.cors import CORSMiddleware
+from documents_api import router as documents_router
 from presentations_api import router as presentations_router
 app.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5174', 'http://127.0.0.1:5174'], allow_origin_regex=r'^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$', allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
+app.include_router(documents_router)
 app.include_router(presentations_router)
 
 @app.get('/')
