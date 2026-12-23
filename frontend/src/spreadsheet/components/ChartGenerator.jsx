@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
