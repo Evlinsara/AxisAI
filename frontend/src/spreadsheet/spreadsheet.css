@@ -161,6 +161,7 @@
   padding: 18px 13px;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .sidebar-heading {
