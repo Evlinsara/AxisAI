@@ -1,27 +1,16 @@
 
 import time
-import os
 import json
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from google import genai
 from google.genai import types
-from dotenv import load_dotenv
-
-load_dotenv()
+from app.gemini_client import get_gemini_client, get_gemini_model
 
 router = APIRouter(
     prefix="/api/ocr",
     tags=["Handwriting Recognition"]
 )
-
-api_key = os.getenv("GEMINI_API_KEY")
-
-if not api_key:
-    raise RuntimeError("GEMINI_API_KEY is missing from the server .env file")
-
-client = genai.Client(api_key=api_key)
 
 
 @router.post("/handwriting-extract")
@@ -109,12 +98,14 @@ and column positions.
 Do not include Markdown or explanations outside the JSON.
 """
 
+        client = get_gemini_client()
+        model = get_gemini_model()
         response = None
 
         for attempt in range(3):
             try:
                 response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
+                    model=model,
                     contents=[
                         prompt,
                         types.Part.from_bytes(

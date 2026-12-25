@@ -1,23 +1,13 @@
 
-import os
 import time
 import json
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Any
 from google import genai
-from dotenv import load_dotenv
-
-load_dotenv()
+from app.gemini_client import get_gemini_client, get_gemini_model
 
 router = APIRouter(prefix="/api/ai", tags=["AI Assistant"])
-
-api_key = os.getenv("GEMINI_API_KEY")
-
-if not api_key:
-    raise RuntimeError("GEMINI_API_KEY is missing from the server .env file")
-
-client = genai.Client(api_key=api_key)
 
 
 class FormulaRequest(BaseModel):
@@ -60,10 +50,11 @@ FORMULA: [formula]
 EXPLANATION: [short explanation]
 """
 
+        client = get_gemini_client()
         response = client.models.generate_content(
-    model="gemini-3.5-flash-lite",
-    contents=instruction
-)
+            model=get_gemini_model(),
+            contents=instruction
+        )
 
         result = response.text.strip()
 
@@ -71,6 +62,9 @@ EXPLANATION: [short explanation]
             "status": "success",
             "result": result
         }
+
+    except HTTPException:
+        raise
 
     except Exception as error:
         raise HTTPException(
@@ -105,8 +99,9 @@ Response guidelines:
 Respond like a helpful colleague explaining spreadsheet results.
 """
 
+        client = get_gemini_client()
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model=get_gemini_model(),
             contents=instruction
         )
 
@@ -114,6 +109,9 @@ Respond like a helpful colleague explaining spreadsheet results.
             "status": "success",
             "result": response.text.strip()
         }
+
+    except HTTPException:
+        raise
 
     except Exception as error:
         raise HTTPException(
@@ -176,12 +174,14 @@ Return ONLY valid JSON in this exact structure:
 """
 
         # Gemini request with automatic retry
+        client = get_gemini_client()
+        model = get_gemini_model()
         response = None
 
         for attempt in range(3):
             try:
                 response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
+                    model=model,
                     contents=prompt,
                     config=genai.types.GenerateContentConfig(
                         response_mime_type="application/json"
@@ -333,12 +333,14 @@ Return ONLY valid JSON in this structure:
 }}
 """
 
+        client = get_gemini_client()
+        model = get_gemini_model()
         response = None
 
         for attempt in range(3):
             try:
                 response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
+                    model=model,
                     contents=prompt,
                     config=genai.types.GenerateContentConfig(
                         response_mime_type="application/json"
