@@ -12,3 +12,4 @@ pymongo
 python-dotenv
 openai
 google-genai
+reportlab
