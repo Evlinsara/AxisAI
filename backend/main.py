@@ -12,9 +12,21 @@ app=FastAPI(title='AXIS AI')
 from fastapi.middleware.cors import CORSMiddleware
 from documents_api import router as documents_router
 from presentations_api import router as presentations_router
+from app.routes.ai import router as spreadsheet_ai_router
+from app.routes.import_export import router as spreadsheet_import_export_router
+from app.routes.ocr import router as spreadsheet_ocr_router
+from app.routes.document_table import router as spreadsheet_document_table_router
+from app.routes.handwriting import router as spreadsheet_handwriting_router
+from app.routes.report_export import router as spreadsheet_report_export_router
 app.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:5174', 'http://127.0.0.1:5174'], allow_origin_regex=r'^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$', allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 app.include_router(documents_router)
 app.include_router(presentations_router)
+app.include_router(spreadsheet_ai_router)
+app.include_router(spreadsheet_import_export_router)
+app.include_router(spreadsheet_ocr_router)
+app.include_router(spreadsheet_document_table_router)
+app.include_router(spreadsheet_handwriting_router)
+app.include_router(spreadsheet_report_export_router)
 
 @app.get('/')
 def home(): return {'message': 'Welcome to AXIS AI!', 'status': 'Backend is running successfully'}

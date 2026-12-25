@@ -1,45 +1,97 @@
-# AXIS AI — Work in motion
-Development MVP based on the supplied AXIS SDD and SRS. Original editorial landing page, React workspace and FastAPI API. Local single-user prototype, not safe for public deployment.
+# AxisAI
+# AXIS AI
+### Agentic eXecution & Intelligence Suite
 
-## Run on Fedora
-Terminal 1:
-```sh
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-# edit .env with your own API key if using generative features
-uvicorn main:app --reload
-```
-Terminal 2:
-```sh
-cd frontend
-npm install
-npm run dev
-```
-Open http://localhost:5173. API docs: http://127.0.0.1:8000/docs. For image OCR install `sudo dnf install tesseract`. MongoDB is optional: set MONGO_URI to your own database; otherwise task JSON is stored locally. Do not commit .env or data. API calls can incur charges and uploaded text is sent to the configured LLM for generative tasks. Use non-sensitive test data.
+**An Agentic Multimodal Framework for Intelligent Office Workflow Automation**
 
-## Try
-Upload sample.csv in Spreadsheet or Dashboard; run, review, approve, export. Compare two TXT files. OCR a clear image. With API key, ask Document to draft a report, or Workflow to summarize the sample spreadsheet and prepare a presentation. Voice uses browser speech recognition where supported. Exports are basic editable Office files, not live Microsoft 365 integration. Spreadsheet export includes first 1000 rows; charts show column totals. Spreadsheet mode does not interpret arbitrary instructions yet.
+## 📌 About the Project
 
-## Remaining engineering (suggested team split, not an existing assignment)
-- Frontend/integration: refine scroll choreography, responsive workspace, accessible controls, authentication screens, API progress streaming, revision workflow, testing. Suggested owner: Karthik, based on frontend interest.
-- Agent engine: implement LangGraph/CrewAI planner with structured tool calls, dependency graph, retries, validation, genuine multi-agent collaboration.
-- Office intelligence: improve document formatting, spreadsheet formulas/anomalies, dashboard choices, slide layouts and speaker notes, OCR tables and handwriting, semantic comparison.
-- Data/security: MongoDB user/task ownership, authentication, authorization, vector retrieval with citations, privacy masking, personalization, retention, deployment.
+AXIS AI is an AI-powered office automation platform designed to simplify document creation, spreadsheet management, and presentation development using Artificial Intelligence.
 
-## SDD coverage
-1 UI: implemented; 2 input: partial; 3 planning and 4 orchestration: fixed routing only; 5 document: LLM-assisted; 6 spreadsheet: descriptive statistics; 7 dashboard: totals chart; 8 presentation: basic export; 9 comparison: textual diff; 10 RAG: direct source context only, no vector retrieval; 11 validation: nonempty check and operation log only; 12 review: approval gate, revision requires new task; 13 history: JSON or MongoDB; 14 export: basic DOCX/XLSX/PPTX; 15 authentication: not implemented. Multilingual, privacy masking, anomaly detection, formula generation and personalization remain future work. No production security claims.
+It enables users to perform office-related tasks through natural language instructions, voice commands, and uploaded files. By integrating Large Language Models (LLMs), OCR, and intelligent automation, AXIS AI aims to improve productivity and reduce repetitive manual work.
 
-## Workspace update
-- `/app/input`: dedicated Input Studio for text, browser speech recognition, multiple attachments, and task destination selection. Draft stays in memory while switching tabs.
-- `/app/workflow`: Agentic Workflow tab; existing routing, spreadsheet analysis, LLM generation, review and exports. The four-stage strip is a conceptual flow, not live execution telemetry. Genuine autonomous multi-agent orchestration is still pending.
-- `/app/knowledge`: Knowledge Hub with persistent add/list/remove sources and keyword-ranked excerpt retrieval. This is a local lexical retrieval prototype, not vector RAG. Extracted text is stored in `backend/data/knowledge`; no authentication or user isolation. Do not use sensitive files or expose publicly. Generative answers require the configured LLM key.
-- Fedora fish shell: `source .venv/bin/activate.fish` (bash/zsh use `source .venv/bin/activate`).
+## 🎯 Objectives
 
-## Redesigned workspace
-`/app` opens the dashboard overview. The sidebar retains all original tools and adds Voice Assistant, Task History, AI Insights (counts from the most recent 30 tasks), and Settings (configuration guidance only). Dashboard Builder remains a separate spreadsheet chart tool. The overview composer and Voice Assistant send tasks to the existing Workflow endpoint. The original homepage and backend are unchanged. On narrow screens use the menu button to open the sidebar. JSX syntax was checked; full Vite/browser and live API tests remain necessary.
+- Automate repetitive office tasks using AI.
+- Enable natural language interaction with office documents.
+- Simplify document generation, editing, and summarization.
+- Assist with spreadsheet formulas and data analysis.
+- Automate presentation creation.
+- Detect errors, inconsistencies, and anomalies.
+- Provide intelligent recommendations with human-in-the-loop approval.
 
-## Document API integration
-The backend includes the document generation, extraction, refinement and translation endpoints from [Evlinsara/Axis_AI](https://github.com/Evlinsara/Axis_AI). Set `GEMINI_API_KEY` in `backend/.env` to use the three generative endpoints; `GEMINI_MODEL` can override the default model. PDF/DOCX extraction works without a key and accepts files up to 10 MB. Existing workflow features continue to use `OPENAI_API_KEY`. The existing frontend uses the task API; the new document endpoints are available through `/docs` and are not yet wired into its interface.
+## ✨ Features
+
+### 1. Document Studio
+- AI-powered document generation.
+- Content refinement and improvement.
+- Multilingual document translation.
+- Document summarization and information extraction.
+- Multiple document templates.
+- Document export functionality.
+
+### 2. Spreadsheet Studio
+- Excel-like spreadsheet interface.
+- AI-powered formula generation.
+- Formula library and suggestions.
+- Data analysis and visualization.
+- Data cleaning and validation.
+- Spreadsheet import and export.
+- OCR-based data extraction from images.
+
+### 3. Presentation Studio
+- AI-assisted presentation generation.
+- Automatic slide content creation.
+- Presentation structuring.
+- Speaker notes generation.
+
+### 4. Intelligent Automation
+- Natural language task execution.
+- Multimodal input processing.
+- Error and anomaly detection.
+- Intelligent recommendations.
+- Human-in-the-loop approval.
+
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| React.js | Frontend development |
+| HTML, CSS, JavaScript | User interface |
+| Python | Backend development |
+| FastAPI | REST API framework |
+| Google Gemini API | AI integration |
+| MongoDB | Database (planned) |
+| Pandas, NumPy | Data processing |
+| OpenPyXL | Spreadsheet processing |
+| python-docx | Document processing |
+| python-pptx | Presentation processing |
+| Chart.js, Plotly | Data visualization |
+| PaddleOCR / Tesseract | OCR (proposed) |
+| LangGraph / CrewAI | Agent orchestration (proposed) |
+
+## 🏗️ System Architecture
+
+```text
+                  AXIS AI
+                     |
+              React.js Frontend
+                     |
+               FastAPI Backend
+                     |
+               AI Processing
+                     |
+              Gemini API / LLM
+                     |
+          Intelligent Automation
+                     |
+       +-------------+-------------+
+       |             |             |
+   Document      Spreadsheet   Presentation
+    Studio         Studio        Studio
+       |             |             |
+       +-------------+-------------+
+                     |
+              File Processing
+                     |
+               Export Output
