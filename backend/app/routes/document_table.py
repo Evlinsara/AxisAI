@@ -1,29 +1,18 @@
 
-import os
 import json
-import time
 from pathlib import Path
 from io import BytesIO
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from dotenv import load_dotenv
 from google import genai
 from pypdf import PdfReader
 from docx import Document
-
-load_dotenv()
+from app.gemini_client import get_gemini_client, get_gemini_model
 
 router = APIRouter(
     prefix="/api/documents",
     tags=["Document to Table Conversion"]
 )
-
-api_key = os.getenv("GEMINI_API_KEY")
-
-if not api_key:
-    raise RuntimeError("GEMINI_API_KEY is missing from the server .env file")
-
-client = genai.Client(api_key=api_key)
 
 
 @router.post("/table-extract")
@@ -131,8 +120,9 @@ Return ONLY valid JSON in this format:
 }
 """
 
+            client = get_gemini_client()
             response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
+                model=get_gemini_model(),
                 contents=[
                     prompt,
                     genai.types.Part.from_bytes(
@@ -146,8 +136,9 @@ Return ONLY valid JSON in this format:
             )
 
         else:
+            client = get_gemini_client()
             response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
+                model=get_gemini_model(),
                 contents=prompt,
                 config=genai.types.GenerateContentConfig(
                     response_mime_type="application/json"
