@@ -130,7 +130,7 @@ function OCRImport({ onClose, onImport }) {
           {loading && (
             <p className="ocr-loading">
               <LoaderCircle size={18} />
-              Gemini is extracting your table data...
+              AXIS AI is extracting your table data...
             </p>
           )}
 

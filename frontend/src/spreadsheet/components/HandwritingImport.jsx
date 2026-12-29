@@ -167,7 +167,7 @@ function HandwritingImport({ onClose, onImport }) {
           {loading && (
             <p className="ocr-loading">
               <LoaderCircle size={18} />
-              Gemini is recognizing your handwriting...
+              AXIS AI is recognizing your handwriting...
             </p>
           )}
 

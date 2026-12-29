@@ -113,7 +113,7 @@ async def extract_table(file: UploadFile = File(...)):
                     raise
 
         if not response or not response.text:
-            raise ValueError("Gemini returned an empty response.")
+            raise ValueError("AXIS AI returned an empty response.")
 
         result = json.loads(response.text)
         tables = result.get("tables", [])
