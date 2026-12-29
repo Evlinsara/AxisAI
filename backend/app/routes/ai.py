@@ -137,9 +137,9 @@ def convert_text_to_table(request: TextToTableRequest):
             )
 
         prompt = f"""
-You are AXIS AI, an intelligent spreadsheet builder and text-to-table assistant.
+You are AXIS AI, an intelligent text-to-spreadsheet conversion assistant.
 
-The user wants to create a spreadsheet table or convert details into a structured table.
+The user wants to convert the following text into a structured table.
 
 USER INSTRUCTION:
 {request.instruction}
@@ -148,14 +148,15 @@ SOURCE TEXT:
 {text}
 
 YOUR TASK:
-1. Identify meaningful information that can be organized into rows and columns, with clear column headings in the first row.
-2. If the user provided specific details, names, items, or numbers, extract ALL of them accurately without changing their values.
-3. If the user asked to create or generate a spreadsheet (such as a budget, schedule, tracker, marksheet, inventory, sales sheet, invoice, or template) with partial details or categories, build a well-structured, practical spreadsheet table using the user's details and sensible starter rows/columns or Excel formulas (like =SUM(...)) where appropriate.
-4. Keep every row the same number of columns. Use an empty string "" for blank cells.
-5. Keep numeric values clean (e.g. "15000" or 15000) so spreadsheet formulas and charts work smoothly.
-6. If multiple distinct tables are present, return them separately.
-7. Only return an empty tables array if the request has nothing to do with creating or structuring tabular data.
-8. Do not include explanations outside the JSON response.
+1. Identify meaningful information that can be organized into rows and columns.
+2. Determine suitable column headings based on the content.
+3. Extract all relevant records from the provided text.
+4. Keep the original meaning and values unchanged.
+5. Do not invent missing information.
+6. Use an empty string when a value is unavailable.
+7. If multiple distinct tables are present, return them separately.
+8. If the text contains no meaningful structured information, return an empty tables array.
+9. Do not include explanations outside the JSON response.
 
 Return ONLY valid JSON in this exact structure:
 
@@ -211,7 +212,7 @@ Return ONLY valid JSON in this exact structure:
                     raise HTTPException(
                         status_code=503,
                         detail=(
-                            "AXIS AI is temporarily experiencing high demand. "
+                            "Gemini is temporarily experiencing high demand. "
                             "Please try your table conversion again in a few moments."
                         )
                     )
@@ -220,7 +221,7 @@ Return ONLY valid JSON in this exact structure:
                 time.sleep(2 ** (attempt + 1))
 
         if response is None or not response.text:
-            raise ValueError("AXIS AI returned an empty response.")
+            raise ValueError("Gemini returned an empty response.")
 
         result = json.loads(response.text)
         tables = result.get("tables", [])
@@ -369,13 +370,13 @@ Return ONLY valid JSON in this structure:
                 if attempt == 2:
                     raise HTTPException(
                         status_code=503,
-                        detail="AXIS AI is temporarily busy. Please try generating the report again."
+                        detail="Gemini is temporarily busy. Please try generating the report again."
                     )
 
                 time.sleep(2 ** (attempt + 1))
 
         if response is None or not response.text:
-            raise ValueError("AXIS AI returned an empty report.")
+            raise ValueError("Gemini returned an empty report.")
 
         report = json.loads(response.text)
 

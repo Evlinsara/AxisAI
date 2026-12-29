@@ -11,7 +11,6 @@ import {
   Lightbulb,
   CheckCircle2
 } from "lucide-react";
-import { recordLocalTask } from "../../taskHistory";
 
 function ReportGenerator({ data, onClose }) {
   const [report, setReport] = useState(null);
@@ -39,13 +38,6 @@ function ReportGenerator({ data, onClose }) {
       );
 
       setReport(response.data.report);
-      recordLocalTask({
-        tool: "Spreadsheet",
-        prompt: `Generated report: ${response.data.report?.title || "Spreadsheet Analysis Report"}`,
-        output: response.data.report?.executive_summary || "Spreadsheet analysis report generated.",
-        mode: "AXIS AI Report Generator",
-        steps: ["Spreadsheet analyzed", "Report generated"],
-      });
     } catch (err) {
       setError(
         err.response?.data?.detail ||
@@ -69,7 +61,7 @@ function ReportGenerator({ data, onClose }) {
         : "/api/reports/export-docx";
 
     const response = await axios.post(
-      endpoint,
+      `http://127.0.0.1:8000${endpoint}`,
       { report },
       { responseType: "blob" }
     );

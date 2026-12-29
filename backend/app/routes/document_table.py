@@ -146,7 +146,7 @@ Return ONLY valid JSON in this format:
             )
 
         if not response.text:
-            raise ValueError("AXIS AI returned an empty response.")
+            raise ValueError("Gemini returned an empty response.")
 
         result = json.loads(response.text)
         tables = result.get("tables", [])

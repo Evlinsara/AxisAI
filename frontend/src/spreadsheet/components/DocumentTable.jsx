@@ -125,7 +125,7 @@ function DocumentTable({ onClose, onImport }) {
           {loading && (
             <p className="ocr-loading">
               <LoaderCircle size={18} />
-              AXIS AI is analyzing your document...
+              Gemini is analyzing your document...
             </p>
           )}
 
