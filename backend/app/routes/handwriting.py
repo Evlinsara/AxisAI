@@ -147,7 +147,7 @@ Do not include Markdown or explanations outside the JSON.
                 time.sleep(2 ** (attempt + 1))
 
         if not response or not response.text:
-            raise ValueError("Gemini returned an empty response.")
+            raise ValueError("AXIS AI returned an empty response.")
 
         result = json.loads(response.text)
         tables = result.get("tables", [])
