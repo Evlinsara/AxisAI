@@ -50,6 +50,7 @@ import DocumentTable from "./components/DocumentTable";
 import HandwritingImport from "./components/HandwritingImport";
 import VoiceControl from "./components/VoiceControl";
 import ReportGenerator from "./components/ReportGenerator";
+import { recordLocalTask } from "../taskHistory";
 
 const RIBBON_TABS = ["Home", "Insert", "Data", "Formulas", "Review", "View"];
 
@@ -232,7 +233,21 @@ function SpreadsheetStudio() {
     markSaved();
   };
 
-  const handleImportData = (rows) => {
+  const parseCellValue = (value) => {
+    if (value === null || value === undefined) return "";
+    if (typeof value === "number" || typeof value === "boolean") return value;
+    const str = String(value);
+    const trimmed = str.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("=")) return trimmed;
+    if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) {
+      const num = Number(trimmed);
+      if (Number.isFinite(num)) return num;
+    }
+    return str;
+  };
+
+  const handleImportData = (rows, startCell = null) => {
     if (!Array.isArray(rows) || rows.length === 0) {
       alert("There is no table data to import.");
       return;
@@ -249,11 +264,27 @@ function SpreadsheetStudio() {
     const columnCount = Math.max(...rows.map((row) => row.length));
 
     const normalizedRows = rows.map((row) =>
-      Array.from({ length: columnCount }, (_, index) => row[index] ?? "")
+      Array.from({ length: columnCount }, (_, index) =>
+        parseCellValue(row[index] ?? "")
+      )
     );
 
+    let startRow = 0;
+    let startCol = 0;
+
+    if (startCell) {
+      try {
+        const anchor = worksheet.getRange(startCell);
+        startRow = anchor.getRow();
+        startCol = anchor.getColumn();
+      } catch {
+        startRow = 0;
+        startCol = 0;
+      }
+    }
+
     worksheet
-      .getRange(0, 0, normalizedRows.length, columnCount)
+      .getRange(startRow, startCol, normalizedRows.length, columnCount)
       .setValues(normalizedRows);
 
     setShowImportExport(false);
@@ -263,16 +294,37 @@ function SpreadsheetStudio() {
   const handleOCRImport = (rows) => {
     handleImportData(rows);
     setShowOCRImport(false);
+    recordLocalTask({
+      tool: "OCR",
+      prompt: `OCR table imported into ${workbookName}`,
+      output: `Extracted ${rows.length} row(s) via OCR and imported into ${workbookName}.`,
+      mode: "AXIS AI OCR",
+      steps: ["Image/PDF uploaded", "Table extracted", "Imported to spreadsheet"],
+    });
   };
 
   const handleDocumentTableImport = (rows) => {
     handleImportData(rows);
     setShowDocumentTable(false);
+    recordLocalTask({
+      tool: "Spreadsheet",
+      prompt: `Document table imported into ${workbookName}`,
+      output: `Extracted ${rows.length} row(s) from document and imported into ${workbookName}.`,
+      mode: "AXIS AI Document to Table",
+      steps: ["Document uploaded", "Table extracted", "Imported to spreadsheet"],
+    });
   };
 
   const handleHandwritingImport = (rows) => {
     handleImportData(rows);
     setShowHandwritingImport(false);
+    recordLocalTask({
+      tool: "Spreadsheet",
+      prompt: `Handwriting table imported into ${workbookName}`,
+      output: `Recognized ${rows.length} row(s) from handwritten content and imported into ${workbookName}.`,
+      mode: "AXIS AI Handwriting Recognition",
+      steps: ["Handwritten file uploaded", "Table recognized", "Imported to spreadsheet"],
+    });
   };
 
   const handleExportData = async (format) => {
@@ -319,6 +371,13 @@ function SpreadsheetStudio() {
       link.remove();
 
       window.URL.revokeObjectURL(url);
+      recordLocalTask({
+        tool: "Spreadsheet",
+        prompt: `Exported ${workbookName} as ${format.toUpperCase()}`,
+        output: `Exported ${data.length} row(s) from ${workbookName} as .${format}.`,
+        mode: "Local Export",
+        steps: ["Worksheet read", `Exported .${format}`],
+      });
     } catch (error) {
       console.error("Export failed:", error);
       alert("Unable to export spreadsheet. Please try again.");
@@ -443,14 +502,16 @@ function SpreadsheetStudio() {
       decimal: "0.000",
     };
 
-    if (value === "general") {
-      range.setNumberFormat("General");
+    const pattern = formats[value] || "General";
+
+    if (typeof range.setNumberFormat === "function") {
+      range.setNumberFormat(pattern);
     } else {
       range.setValueForCell({
         v: range.getValue(),
         s: {
           n: {
-            pattern: formats[value],
+            pattern,
           },
         },
       });
@@ -476,14 +537,37 @@ function SpreadsheetStudio() {
     }
   };
 
-  const applyFormula = () => {
+  const applyFormula = (overrideValue = null) => {
     const api = univerApiRef.current;
     const worksheet = api?.getActiveWorkbook()?.getActiveSheet();
 
     if (!worksheet || !selectedCell) return;
 
-    worksheet.getRange(selectedCell).setValue(formulaValue);
+    const raw = overrideValue !== null ? overrideValue : formulaValue;
+    const valueToSet = parseCellValue(raw);
+
+    worksheet.getRange(selectedCell).setValue(valueToSet);
+    if (overrideValue !== null) {
+      setFormulaValue(String(raw ?? ""));
+    }
     markSaved();
+  };
+
+  const handleAutoSum = () => {
+    const match = String(selectedCell || "A1")
+      .toUpperCase()
+      .match(/^([A-Z]+)(\d+)$/);
+    if (!match) {
+      applyFormula("=SUM(B2:B10)");
+      return;
+    }
+    const col = match[1];
+    const rowNum = Number(match[2]);
+    const formula =
+      rowNum > 1
+        ? `=SUM(${col}1:${col}${rowNum - 1})`
+        : `=SUM(${col === "A" ? "B" : "A"}1:${col === "A" ? "B" : "A"}10)`;
+    applyFormula(formula);
   };
 
   const getSpreadsheetData = () => {
@@ -586,20 +670,31 @@ function SpreadsheetStudio() {
 
     const lowerText = text.toLowerCase();
 
-    // Detect explicit table-generation requests
+    // Detect spreadsheet / table creation or structured data-entry requests
+    const isAnalysisQuestion =
+      /^(explain|analyze|analyse|summarize|summarise|what|why|how|which|who|when|where|suggest|find|check|compare|show me insights|describe)\b/i.test(
+        lowerText
+      );
+
     const tableTriggers = [
-      /make (a )?table/,
-      /create (a )?table/,
-      /convert .* into (a )?table/,
-      /turn .* into (a )?table/,
-      /organize .* into (a )?table/,
-      /structure .* as (a )?table/,
-      /put .* into (a )?table/,
+      /\b(make|create|build|generate|prepare|draft|design|setup|set up|fill|populate|insert|add|enter|put)\b.{0,45}\b(spreadsheet|sheet|table|dataset|tracker|budget|schedule|timetable|inventory|invoice|marksheet|marks|grades|attendance|expenses|sales|plan|roster|ledger|catalog|records|rows|data|list)\b/,
+      /\b(convert|turn|organize|organise|structure|format|extract)\b.{0,45}\b(into|as|to)\b.{0,25}\b(spreadsheet|sheet|table|rows|columns)\b/,
+      /\b(spreadsheet|sheet|table)\b.{0,25}\b(with|for|of|containing|including|using)\b/,
     ];
 
-    const isTableRequest = tableTriggers.some((pattern) =>
-      pattern.test(lowerText)
-    );
+    const lines = text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const looksLikeStructuredData =
+      lines.length >= 2 &&
+      lines.filter((line) => /[:,|\t-]/.test(line)).length >= 2;
+
+    const isTableRequest =
+      !isAnalysisQuestion &&
+      (tableTriggers.some((pattern) => pattern.test(lowerText)) ||
+        looksLikeStructuredData);
 
     // Detect cleaning requests
     const cleaningKeywords = [
@@ -642,16 +737,26 @@ function SpreadsheetStudio() {
 
         if (tables.length === 0) {
           resultText =
-            "I couldn't identify structured information to convert into a table. Please provide more details.";
+            "I couldn't identify structured information to convert into a spreadsheet table. Please provide more details (e.g., columns, items, or numbers).";
         } else {
           setMessages((previous) => [
             ...previous,
             {
               role: "assistant",
-              text: "I've organized your information into a table. Review and edit it before importing.",
+              text: "I've prepared your spreadsheet data below. Review or edit any cell, then click Insert into Spreadsheet.",
               tables,
             },
           ]);
+
+          recordLocalTask({
+            tool: "Spreadsheet",
+            prompt: text,
+            output: `Generated ${tables.length} spreadsheet table(s): ${tables
+              .map((t) => t.title || "Untitled Table")
+              .join(", ")}.`,
+            mode: "AXIS AI Spreadsheet Builder",
+            steps: ["Prompt received", "Structured table generated", "Ready to insert"],
+          });
 
           return;
         }
@@ -711,8 +816,20 @@ function SpreadsheetStudio() {
           formula: formula.startsWith("=") ? formula : "",
         },
       ]);
+
+      recordLocalTask({
+        tool: "Spreadsheet",
+        prompt: text,
+        output: resultText,
+        mode: isFormulaRequest
+          ? "AXIS AI Formula Assistant"
+          : isCleaningRequest
+          ? "Local Data Cleaning"
+          : "AXIS AI Spreadsheet Analysis",
+        steps: ["Prompt received", "Spreadsheet processed", "Response ready"],
+      });
     } catch (error) {
-      console.error("Gemini API Error:", error);
+      console.error("AXIS AI API Error:", error);
 
       setMessages((previous) => [
         ...previous,
@@ -1649,7 +1766,7 @@ function SpreadsheetStudio() {
                   <button
                     type="button"
                     className="ss-toolbar-control"
-                    onClick={() => setFormulaValue("=SUM(A1:A10)")}
+                    onClick={handleAutoSum}
                   >
                     AutoSum
                   </button>
@@ -1766,7 +1883,7 @@ function SpreadsheetStudio() {
               <button
                 type="button"
                 className="ss-formula-apply"
-                onClick={applyFormula}
+                onClick={() => applyFormula()}
                 title="Apply formula"
               >
                 <Check size={14} strokeWidth={2.4} />
@@ -1785,8 +1902,10 @@ function SpreadsheetStudio() {
 
               {showFormulaLibrary && (
                 <FormulaLibrary
-                  onInsert={(syntax) => {
-                    setFormulaValue(syntax);
+                  selectedCell={selectedCell}
+                  data={getSpreadsheetData()}
+                  onInsert={(formulaText) => {
+                    applyFormula(formulaText);
                     setShowFormulaLibrary(false);
                   }}
                   onClose={() => setShowFormulaLibrary(false)}
@@ -1981,25 +2100,49 @@ function SpreadsheetStudio() {
                             </table>
                           </div>
 
-                          <button
-                            type="button"
-                            className="apply-cleaning-button"
-                            onClick={() => {
-                              if (!table.rows.length) return;
+                          <div className="chat-table-actions">
+                            <button
+                              type="button"
+                              className="apply-cleaning-button"
+                              onClick={() => {
+                                if (!table.rows.length) return;
 
-                              handleImportData(table.rows);
+                                handleImportData(table.rows, "A1");
 
-                              setMessages((previous) => [
-                                ...previous,
-                                {
-                                  role: "assistant",
-                                  text: `"${table.title}" has been imported into your spreadsheet.`,
-                                },
-                              ]);
-                            }}
-                          >
-                            Import to Spreadsheet
-                          </button>
+                                setMessages((previous) => [
+                                  ...previous,
+                                  {
+                                    role: "assistant",
+                                    text: `"${table.title || "Table"}" has been inserted into your spreadsheet starting at A1.`,
+                                  },
+                                ]);
+                              }}
+                            >
+                              Insert into Spreadsheet
+                            </button>
+
+                            {selectedCell && selectedCell !== "A1" && (
+                              <button
+                                type="button"
+                                className="chat-table-secondary-btn"
+                                onClick={() => {
+                                  if (!table.rows.length) return;
+
+                                  handleImportData(table.rows, selectedCell);
+
+                                  setMessages((previous) => [
+                                    ...previous,
+                                    {
+                                      role: "assistant",
+                                      text: `"${table.title || "Table"}" has been inserted starting at ${selectedCell}.`,
+                                    },
+                                  ]);
+                                }}
+                              >
+                                Insert at {selectedCell}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
 
@@ -2127,10 +2270,10 @@ function SpreadsheetStudio() {
                     <span>TRY ASKING</span>
 
                     {[
+                      "Create a monthly budget spreadsheet",
                       "Explain my spreadsheet data",
                       "Generate a SUM formula",
                       "Clean my spreadsheet",
-                      "Suggest useful charts",
                     ].map((suggestion) => (
                       <button
                         type="button"
